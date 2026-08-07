@@ -1,0 +1,94 @@
+# based on https://docs.github.com/en/actions/use-cases-and-examples/publishing-packages/publishing-docker-images#publishing-images-to-github-packages
+name: Create and publish a Sentry OIDC Docker image
+
+# Sentry publishes immutable semver image tags on GHCR (ghcr.io/getsentry/sentry).
+# The Sentry version is pinned in SENTRY_TAG below — bump it (and commit to trunk)
+# to upgrade Sentry deliberately. The sentry-auth-oidc plugin version is pinned in
+# PLUGIN_VERSION; bump it to pick up plugin fixes.
+on:
+  push:
+    branches: [trunk]
+    paths-ignore:
+      - "README.md"
+      - "LICENSE"
+      - ".gitignore"
+  workflow_dispatch:
+    inputs:
+      sentry_tag:
+        description: Override Sentry tag (defaults to the pinned SENTRY_TAG below)
+        required: false
+        type: string
+        default: ""
+      plugin_version:
+        description: Override the sentry-auth-oidc plugin version
+        required: false
+        type: string
+        default: ""
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+  BASE_IMAGE: ghcr.io/getsentry/sentry
+  SENTRY_TAG: "26.7.1" # bump to upgrade Sentry (a GHCR semver tag)
+  PLUGIN_VERSION: "9.1.1" # bump to upgrade sentry-auth-oidc
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      sentry_tag: ${{ steps.resolve.outputs.sentry_tag }}
+      plugin_version: ${{ steps.resolve.outputs.plugin_version }}
+
+    steps:
+      - name: Resolve Sentry tag and plugin version
+        id: resolve
+        run: |
+          echo "sentry_tag=${{ inputs.sentry_tag || env.SENTRY_TAG }}" >> "$GITHUB_OUTPUT"
+          echo "plugin_version=${{ inputs.plugin_version || env.PLUGIN_VERSION }}" >> "$GITHUB_OUTPUT"
+      - name: Validate Sentry base image exists
+        run: docker manifest inspect "${BASE_IMAGE}:${{ steps.resolve.outputs.sentry_tag }}"
+
+  build-and-push:
+    needs: [resolve]
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+      attestations: write
+      id-token: write
+
+    steps:
+      - name: Repo checkout
+        uses: actions/checkout@v7
+      - name: Container registry login
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=sentry-${{ needs.resolve.outputs.sentry_tag }}-oidc-${{ needs.resolve.outputs.plugin_version }}
+            type=raw,value=latest
+      - name: Build and push
+        id: push
+        uses: docker/build-push-action@v7
+        with:
+          context: ./docker
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            BASE_IMAGE=${{ env.BASE_IMAGE }}:${{ needs.resolve.outputs.sentry_tag }}
+            SENTRY_AUTH_OIDC_VERSION=${{ needs.resolve.outputs.plugin_version }}
+      - name: Generate artifact attestation
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
