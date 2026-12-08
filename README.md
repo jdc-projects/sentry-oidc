@@ -27,7 +27,7 @@ sentry-<sentry-tag>-oidc-<plugin-version>
 For example:
 
 ```
-ghcr.io/jdc-projects/sentry-oidc:sentry-26.7.1-oidc-9.1.1
+ghcr.io/jdc-projects/sentry-oidc:sentry-26.11.0-oidc-9.1.1
 ghcr.io/jdc-projects/sentry-oidc:latest
 ```
 
@@ -83,7 +83,7 @@ To build locally:
 
 ```bash
 docker build \
-  --build-arg BASE_IMAGE=ghcr.io/getsentry/sentry:26.7.1 \
+  --build-arg BASE_IMAGE=ghcr.io/getsentry/sentry:26.11.0 \
   --build-arg SENTRY_AUTH_OIDC_VERSION=9.1.1 \
   -t sentry-oidc:test \
   docker

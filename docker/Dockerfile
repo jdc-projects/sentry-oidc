@@ -1,8 +1,8 @@
 # Default pins a specific immutable Sentry release tag; the CI workflow passes
 # the same pin via BASE_IMAGE. Keep this in sync with SENTRY_TAG in the workflow.
-# GHCR uses semver tags (26.7.1) — the Docker Hub `getsentry/sentry` mirror is
+# GHCR uses semver tags (26.11.0) — the Docker Hub `getsentry/sentry` mirror is
 # `nightly` / `sha-<commit>` only, so always pull from ghcr.io/getsentry/sentry.
-ARG BASE_IMAGE=ghcr.io/getsentry/sentry:26.7.1
+ARG BASE_IMAGE=ghcr.io/getsentry/sentry:26.11.0
 
 FROM ${BASE_IMAGE}
 

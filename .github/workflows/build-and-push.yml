@@ -29,7 +29,7 @@ env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
   BASE_IMAGE: ghcr.io/getsentry/sentry
-  SENTRY_TAG: "26.7.1" # bump to upgrade Sentry (a GHCR semver tag)
+  SENTRY_TAG: "26.11.0" # bump to upgrade Sentry (a GHCR semver tag)
   PLUGIN_VERSION: "9.1.1" # bump to upgrade sentry-auth-oidc
 
 jobs:
