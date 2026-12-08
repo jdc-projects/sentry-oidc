@@ -17,4 +17,10 @@ FROM ${BASE_IMAGE}
 # activated at runtime by the OIDC_* settings injected into sentry.conf.py
 # (e.g. via the Helm chart's `config.sentryConfPy` value).
 ARG SENTRY_AUTH_OIDC_VERSION=9.1.1
+# From 26.11.0 the base image's venv (/.venv, and its site-packages) is owned
+# by root with no write bit for the `sentry` user the image runs as, so the
+# install has to happen as root. Switch back afterwards so the image keeps
+# running unprivileged, as the base image does.
+USER root
 RUN pip install --no-cache-dir "sentry-auth-oidc==${SENTRY_AUTH_OIDC_VERSION}"
+USER sentry
